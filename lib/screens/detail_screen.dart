@@ -16,9 +16,12 @@ class DetailScreen extends StatefulWidget {
 }
 
 class _DetailScreenState extends State<DetailScreen> {
-  // State untuk form review (Threat Level)
+  // State untuk form review
   String _selectedRank = '5';
   final _reviewController = TextEditingController();
+
+  // STATE BARU: Menampung review secara lokal untuk keperluan demonstrasi UI
+  final List<Map<String, String>> _submittedReviews = [];
 
   // Tema Warna
   final Color primaryColor = const Color(0xFF020C1B);
@@ -27,16 +30,13 @@ class _DetailScreenState extends State<DetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Memanggil Provider untuk mengecek status login & watchlist
     final authProvider = Provider.of<AuthProvider>(context);
     final watchProvider = Provider.of<WatchlistProvider>(context);
 
-    // Mengecek apakah film ini sudah ada di radarmu
     bool isTracked = watchProvider.watchlist.any(
       (item) => item.movieId.toString() == widget.kasus.movieId.toString(),
     );
 
-    // Mengambil metadata dari arsip lokal
     final movieMetadata = MovieData.getMovieById(
       widget.kasus.movieId.toString(),
     );
@@ -59,12 +59,10 @@ class _DetailScreenState extends State<DetailScreen> {
           children: [
             // --- 1. HERO BANNER SECTION ---
             SizedBox(
-              height:
-                  size.height * 0.68, // Sedikit ditinggikan untuk ruang tombol
+              height: size.height * 0.68,
               width: double.infinity,
               child: Stack(
                 children: [
-                  // Background Image
                   Positioned.fill(
                     child: Image.network(
                       movieBg,
@@ -72,7 +70,6 @@ class _DetailScreenState extends State<DetailScreen> {
                       alignment: Alignment.topCenter,
                     ),
                   ),
-                  // Gradient Overlay Bottom
                   Positioned.fill(
                     child: Container(
                       decoration: BoxDecoration(
@@ -88,7 +85,6 @@ class _DetailScreenState extends State<DetailScreen> {
                       ),
                     ),
                   ),
-                  // Gradient Overlay Right
                   Positioned.fill(
                     child: Container(
                       decoration: BoxDecoration(
@@ -103,8 +99,6 @@ class _DetailScreenState extends State<DetailScreen> {
                       ),
                     ),
                   ),
-
-                  // Hero Content
                   SafeArea(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -114,7 +108,6 @@ class _DetailScreenState extends State<DetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Back Button
                           GestureDetector(
                             onTap: () => Navigator.pop(context),
                             child: Row(
@@ -139,8 +132,6 @@ class _DetailScreenState extends State<DetailScreen> {
                             ),
                           ),
                           const Spacer(),
-
-                          // Movie Identifiers
                           Row(
                             children: [
                               Container(
@@ -171,8 +162,6 @@ class _DetailScreenState extends State<DetailScreen> {
                             ],
                           ),
                           const SizedBox(height: 12),
-
-                          // Title
                           Text(
                             movieTitle.toUpperCase(),
                             style: const TextStyle(
@@ -184,8 +173,6 @@ class _DetailScreenState extends State<DetailScreen> {
                             ),
                           ),
                           const SizedBox(height: 16),
-
-                          // Rating & Reviews Count
                           Row(
                             children: [
                               Icon(Icons.star, color: accentColor, size: 20),
@@ -230,8 +217,6 @@ class _DetailScreenState extends State<DetailScreen> {
                             ],
                           ),
                           const SizedBox(height: 24),
-
-                          // --- TOMBOL ADD TO TRACKER ---
                           SizedBox(
                             width: double.infinity,
                             height: 50,
@@ -262,7 +247,6 @@ class _DetailScreenState extends State<DetailScreen> {
                                   );
                                   return;
                                 }
-
                                 if (isTracked) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
@@ -274,26 +258,27 @@ class _DetailScreenState extends State<DetailScreen> {
                                   );
                                   return;
                                 }
-
-                                bool success = await watchProvider.addCaseToWatchlist(
-                                  widget.kasus.movieId.toString(),
-                                  authProvider.token!,
-                                );
-
+                                bool success = await watchProvider
+                                    .addCaseToWatchlist(
+                                      widget.kasus.movieId.toString(),
+                                      authProvider.token!,
+                                    );
                                 if (mounted) {
                                   if (success) {
-                                    // Jika berhasil
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
-                                        content: Text('BERHASIL: Kasus ditambahkan ke radarmu!'),
+                                        content: Text(
+                                          'BERHASIL: Kasus ditambahkan ke radarmu!',
+                                        ),
                                         backgroundColor: Colors.green,
                                       ),
                                     );
                                   } else {
-                                    // PERBAIKAN: Tampilkan pesan error jika gagal
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
-                                        content: Text('GAGAL MENYAMBUNG: ${watchProvider.errorMessage}'),
+                                        content: Text(
+                                          'GAGAL MENYAMBUNG: ${watchProvider.errorMessage}',
+                                        ),
                                         backgroundColor: Colors.redAccent,
                                       ),
                                     );
@@ -435,8 +420,6 @@ class _DetailScreenState extends State<DetailScreen> {
                           ],
                         ),
                         const SizedBox(height: 24),
-
-                        // Threat Level Assessment (Rank Selection)
                         Row(
                           children: [
                             Container(
@@ -460,8 +443,6 @@ class _DetailScreenState extends State<DetailScreen> {
                           ],
                         ),
                         const SizedBox(height: 12),
-
-                        // Rank Grid
                         GridView.count(
                           crossAxisCount: 3,
                           shrinkWrap: true,
@@ -478,8 +459,6 @@ class _DetailScreenState extends State<DetailScreen> {
                           ],
                         ),
                         const SizedBox(height: 24),
-
-                        // Text Area
                         TextField(
                           controller: _reviewController,
                           maxLines: 4,
@@ -509,8 +488,6 @@ class _DetailScreenState extends State<DetailScreen> {
                           ),
                         ),
                         const SizedBox(height: 24),
-
-                        // Submit Button
                         SizedBox(
                           width: double.infinity,
                           height: 50,
@@ -523,15 +500,33 @@ class _DetailScreenState extends State<DetailScreen> {
                               ),
                             ),
                             onPressed: () {
+                              // LOGIKA TAMBAH REVIEW LOKAL
+                              if (_reviewController.text.trim().isEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Laporan tidak boleh kosong!',
+                                    ),
+                                    backgroundColor: Colors.redAccent,
+                                  ),
+                                );
+                                return;
+                              }
+                              setState(() {
+                                _submittedReviews.insert(0, {
+                                  'rank': _selectedRank,
+                                  'text': _reviewController.text.trim(),
+                                });
+                                _reviewController.clear();
+                              });
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
                                   content: Text(
-                                    'INTELLIGENCE DISPATCHED: Fitur API Review sedang dalam tahap pengembangan.',
+                                    'INTELLIGENCE DISPATCHED! Laporan berhasil diarsip.',
                                   ),
                                   backgroundColor: Colors.green,
                                 ),
                               );
-                              _reviewController.clear();
                             },
                             child: const Text(
                               'DISPATCH REPORT',
@@ -548,7 +543,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   ),
                   const SizedBox(height: 32),
 
-                  // --- INTELLIGENCE FEED (Empty State) ---
+                  // --- INTELLIGENCE FEED (Render Dinamis) ---
                   Row(
                     children: [
                       const Text(
@@ -570,32 +565,92 @@ class _DetailScreenState extends State<DetailScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 40),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.white.withOpacity(0.1)),
-                    ),
-                    child: Column(
-                      children: [
-                        Icon(
-                          Icons.feed_outlined,
-                          color: Colors.white.withOpacity(0.1),
-                          size: 40,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'NO ACTIVE INTEL FOR THIS CASE FILE.',
-                          style: TextStyle(
-                            color: Colors.white.withOpacity(0.3),
-                            fontSize: 10,
-                            fontStyle: FontStyle.italic,
-                            letterSpacing: 2,
+
+                  // Jika kosong, tampilkan icon dokumen. Jika ada, tampilkan daftar laporannya.
+                  _submittedReviews.isEmpty
+                      ? Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(vertical: 40),
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.1),
+                            ),
                           ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                Icons.feed_outlined,
+                                color: Colors.white.withOpacity(0.1),
+                                size: 40,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                'NO ACTIVE INTEL FOR THIS CASE FILE.',
+                                style: TextStyle(
+                                  color: Colors.white.withOpacity(0.3),
+                                  fontSize: 10,
+                                  fontStyle: FontStyle.italic,
+                                  letterSpacing: 2,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : ListView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: _submittedReviews.length,
+                          itemBuilder: (context, index) {
+                            final review = _submittedReviews[index];
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 16),
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.02),
+                                border: Border(
+                                  left: BorderSide(
+                                    color: accentColor,
+                                    width: 3,
+                                  ),
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.verified_user,
+                                        size: 12,
+                                        color: accentColor,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'AGENT REPORT • RANK ${review['rank']}',
+                                        style: TextStyle(
+                                          color: accentColor,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          letterSpacing: 1,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    '"${review['text']}"',
+                                    style: TextStyle(
+                                      color: Colors.white.withOpacity(0.8),
+                                      fontSize: 12,
+                                      height: 1.5,
+                                      fontStyle: FontStyle.italic,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
                         ),
-                      ],
-                    ),
-                  ),
                   const SizedBox(height: 40),
                 ],
               ),
